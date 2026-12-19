@@ -51,3 +51,15 @@ python3 scripts/selfcheck_playwright.py <html路径> <步数> <输出目录>
 ## G. 部署（如用户要求）
 - [ ] cp 定稿 → deploy/index.html → commit → push → Pages API → 轮询 built → curl 200
 - [ ] 线上首行含署名注释
+
+## H. 几何一致性与方位（地板转角项目新增，详见 format-rules.md 六）
+- [ ] **方位与原题图一致**：甲乙象限/角位置/墙向逐项对照原题图（3D 默认视角 + 2D 平面图各扫一遍）
+- [ ] 浏览器探针遍历 scene：geometry position 全 isFinite（NaN 拦截，防 add 漏参/扁平数组误传）
+- [ ] 每构件记 userData.home；导航回归：同一步反复进出两遍，构件位置逐毫米一致
+- [ ] 板材/构件尺寸审计：node 复算边长与 shoelace 面积（切后=毛板−废料）；同一构件跨步骤尺寸一致
+- [ ] 同类构件颜色一致性：顶/侧面取色对比；shoelace 绕向符号审计（本引擎负=外向）
+- [ ] 显隐状态回归：动画播完 → 切标注开关 → 显隐逐项断言（防 SAWVIS 类幽灵复活/残留线框）
+- [ ] 掠射阴影细杠：低机位扫几帧检查（或直接 sun.shadow.normalBias≥2）
+- [ ] 截图脚本等待表与 anim.dur 同步（长动画步骤等足全程再截，防"假 bug"误判）
+- [ ] 3D 虚线=盒体拼段（截面≥3cm）；辅助线对照官方解答逐条核对无遗漏
+- [ ] 重播类按钮保留用户视角（goto keepCam），仅重播动画
