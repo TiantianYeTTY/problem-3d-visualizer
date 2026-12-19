@@ -1,6 +1,6 @@
 ---
 name: problem-3d-visualizer
-description: 把一道数学题（几何/三角应用/测量类为主）做成便于课堂教学的 3D 可视化 HTML 单文件：three.js 3D 空间 + 做题风格平面示意图 + 逐步骤讲解引擎 + 轮椅等演示动画，完成后部署 GitHub Pages 分享。触发词："把这道题做成3D可视化""题目可视化""课堂教学可视化html""几何题做成网页""按 problem-3d-visualizer 做""可视化讲解页"。
+description: 把一道数学题（几何/三角应用/测量类为主）做成便于课堂教学的 3D 可视化 HTML 单文件：three.js 3D 空间（固定视角，与原题图方位一致）+ 做题风格平面示意图 + 逐步骤讲解引擎 + 数据标注边栏（勾选制）+ 锯切等演示动画。结构/样式/引擎由 templates/ 模板套件定稿，新题只填题目定制区；完成后可部署 GitHub Pages 分享。触发词："把这道题做成3D可视化""题目可视化""课堂教学可视化html""几何题做成网页""按 problem-3d-visualizer 做""可视化讲解页"。
 ---
 
 # problem-3d-visualizer —— 题目 → 课堂教学 3D 可视化 HTML
@@ -22,7 +22,7 @@ description: 把一道数学题（几何/三角应用/测量类为主）做成�
 3. 找出"戏剧化节点"：超限/冲突/放不下→可用实体穿模演示或滑杆过渡；不安全→演示主体跑到中途翻倒。产出：步骤数组 STEPS（含 cam/highlight/s2 组名）。
 
 ### Stage 2 · 3D 场景构建
-按 references/scene-spec.md 设计：坐标约定（cm）、车道/构件布局、配色、相机预设、演示路径与状态机（含翻车/滑杆）。约束：所有构件防共面（贴墙留 2cm），动态几何用 shapePrism 重建。产出：场景常量表 GEO + 布局图。
+按 references/scene-spec.md 与 templates/TEMPLATE.md 的题目定制区设计：几何常量（各场景布局、板件、派生点，尺寸钉死）、STEPS（labs 含场景组）、PTS（**w 显隐窗口**——场景内累计显示）/DIMS（sid+sg）/POLYS/NOTES、FIXCAM 各场景取景中心。约束：构件防共面（贴墙留缝）、浅色构件底色按受光倍率校准防钳白、方位对照原题图（不一致走呈现层镜像）。产出：场景常量 + STEPS + 标注四类 + 布局截图。
 
 ### Stage 3 · HTML 单文件构建
 1. **从 `templates/` 起步**：复制 templates/src 三件 + build/（three.min.js、build.js），按 templates/TEMPLATE.md 的「题目定制区」清单重写数据与讲解，结构/样式/引擎逐字节复用。
@@ -38,6 +38,20 @@ description: 把一道数学题（几何/三角应用/测量类为主）做成�
 ### Stage 5 · 交付与部署
 1. 交付本地 HTML（present_files）+ 总结每项产出。
 2. 用户说"分享/部署/放到线上"时：GitHub Pages——HTML 复制为 index.html → `gh repo create <name> --public --source=. --push` → `gh api repos/<user>/<repo>/pages -X POST -f "source[branch]=main" -f "source[path]=/"` → 轮询 status=built → curl 验证 200。给用户线上链接。
+
+## ⚡ 两条强制守则（2026-12-19 用户明令，每题必守，实现已固化在模板引擎中）
+
+### 守则一 · 固定视角
+> "3D空间中，我需要视角和题目所给的图的视角一致的，然后这个视角固定不动，不要切换一步视角就变化。视角需要始终固定住。"
+- 实现：`FIXCAM`（各场景取景中心=包围盒中心）+ `FIXOFF=[0,680,260]`（正南上方近俯视；CSS 镜像后北朝上、东在左=原题图方位），启动后处理覆盖全部 STEPS cam。
+- **同场景内切换步骤相机零运动**；跨场景仅平移取景中心，角度/距离/高度不变。"默认"按钮回固定机位；重播 `goto(cur,true)` 不动相机；俯/侧/正面按钮为手动探索。
+- 交付前探针断言全部点标签 in-frame（首版曾裁掉 M′/N′）。
+
+### 守则二 · 数据标注边栏
+> "做一个'数据标注'边栏放在 3D 空间旁边：全部数据信息按顺序一条一行、每条前置勾选框。默认 3D 空间中不出现数据信息，仅保留点的字母，点的字母始终出现。仅勾选的数据才显示，默认全部不勾选。"
+- 实现：`.stage-row` = 3D 舞台 + `#dataSide`(272px)；DIMS/数据 NOTES 带 `sid+sg`，`updateSidebar` 按 **当前步骤 labs ∩ sg** 过滤（只列本步数据，空列表给提示）；`SIDCHK` 勾选跨步持久、场景组自动门控；头部**全选**单开关（全选↔取消全选）。
+- **点字母永远显示**：`.pt` 标签走 场景 + `w:[first,last]` 累计窗口门控（不按步隐藏）；字母复用冲突用窗口换名衔接。
+- 解说卡放舞台下方文档流，不遮画面。
 
 ## 红线速查（违者返工）
 1. 定稿 HTML 只读；改动只发生在源文件。

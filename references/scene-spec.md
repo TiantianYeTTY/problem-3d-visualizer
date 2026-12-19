@@ -1,53 +1,49 @@
-# 3D 场景构建规范
+# 3D 场景构建规范（地板转角定稿架构）
 
 单位一律 cm（1 场景单位 = 1cm）。坐标系约定：**x 向东、y 向上、z 向南（朝观察者）**。
+模板实现见 `templates/src/app.js`；本文只写规范与规则，几何/引擎代码直接复用模板。
 
 ## 一、布局设计方法
-1. 把题目文字转成平面草图（纸上先画）：标出每个构件的 x/z 范围与高度。
-2. 构件间**留缝**：贴墙构件与墙之间留 2cm、相邻构件之间留 2~3cm——任何共面都会 z-fighting 闪烁。
-3. 台阶等多级构件**一个 shapePrism 整体成型**（凹多边形 profile），禁止相邻 box 拼（共面闪烁）。
-4. 划定一条**标注参考平面**（如 z=125），让所有点/尺寸标注的 z 坐标一致——它与两车道之间的间隙重合时标注视觉上"贴"在构件上。
+1. 把题目文字转成平面草图（纸上先画）：标出每个构件的 x/z 范围与高度；**同时记录原题图的方位约定**（甲乙各占哪个象限、角在哪一角）——3D 布局 + 2D 简图都必须按它摆，课堂要拿原图对照讲。
+2. 多个场景（如场景1/场景2）在世界中**分区摆放、互不重叠**，各自有 FIXCAM 取景中心；同一构件跨场景复用时尺寸必须"钉死"（node 脚本复算边长/shoelace 面积）。
+3. 构件间**留缝**：贴墙构件与墙之间留 4cm、相邻构件留 2~3cm——任何共面都会 z-fighting 闪烁。
+4. 划定**标注高度**：尺寸线 REFY=12、点球 BALL_Y=12.6、字母 LET_Y=26、虚线 y=9(+1.4 抬升)——统一高度让标注"贴"在构件上方且互不穿模。
 
-## 二、几何函数（可直接复制）
+## 二、板件几何（mkSlab/slabGeo，可直接复用）
 ```js
-// 直角三棱柱（楔形坡道）。highAtWest=true 时竖直高面在西侧
-function wedgeGeo(x0,x1,z0,z1,h,highAtWest){ /* 顶点按面法线朝外排序，computeVertexNormals */ }
-// 任意截面棱柱（凸/凹多边形都安全，用 Shape+Extrude；凹截面禁止扇形三角化）
-function shapePrism(pts,depth){
-  const shp=new THREE.Shape();
-  pts.forEach((p,i)=> i?shp.lineTo(p[0],p[1]):shp.moveTo(p[0],p[1]));
-  return new THREE.ExtrudeGeometry(shp,{depth:depth,bevelEnabled:false});
-}
-function edgesOf(geo,color,opacity){ /* EdgesGeometry(geo,8) + LineBasicMaterial */ }
+// 任意多边形板（顶点对数组 [[x,z],...]，y0/y1 上下面）：本引擎绕向=shoelace 负（法线外向）
+function slabGeo(pts,y0,y1){ /* 底/顶面扇形三角 + 侧面四边；computeVertexNormals */ }
+function mkSlab(name,pts,y0,y1,col,edgeCol,groups,opac){ /* 网格+EdgesGeometry 描边；记 home/opBase */ }
 ```
-- 楔形坡道截面顶点顺序决定法线朝向——排序错了面会黑/不可见；EdgesGeometry 描边解决辨识。
-- 透明几何体：`transparent:true, depthWrite:false, renderOrder=4, polygonOffset(-2)`，多种透明体用 renderOrder 控制叠加顺序。
+- **点序绕向决定面朝向**：同类构件观感不一先算 shoelace 符号定位；环形点列 slice().reverse() 无效（只换起点），翻转绕向必须手工重排 a,d,c,b；全局统一=越权（会动到用户已认可的构件）。
+- 构建后浏览器探针遍历 geometry position 全 isFinite（`add` 漏参/扁平数组误传 → 全场景 NaN）。
+- 尺寸"钉死"：同一构件跨场景/跨步骤长宽不变；切后板面积=毛板−废料，node 脚本逐块复算。
 
-## 三、动态几何（滑杆/参数化）
-- 参数变化频繁的构件（坡度滑杆）：`geometry.dispose()` 后重建 `shapePrism`，边线同理重建 `EdgesGeometry`。
-- 滑杆自动过渡：全局 `slopeAnim={t0,dur,ease}`，animate 循环内推进 `setSlider(ease(el))`；用户 input 事件置 `slopeAnim=null`。
-- 滑杆数学：`slope = lerp(最陡, 最缓, t)`；`run = rise/slope`；底端 x = 顶端x − run。
+## 三、灯光与配色（定稿，防钳白）
+- Hemisphere 0.85 + Directional 0.75（shadow 2048/PCFSoft/bias-0.0004/**normalBias 3**——掠射面细杠靠它）。**灯光参数勿动**。
+- **受光倍率 × 底色 > 1 的面整面钳白**（实测顶面倍率 1.406）：浅色构件底色按"目标色 ÷ 1.406"校准（墙=0x92989d → 顶面 (205,214,221)）；深色构件只爆个别通道（甲板顶 (255,225,128) 即定稿观感）。
+- 配色定稿：甲板 0xd9a05b、乙板 0x8fb573、墙 0x92989d（描边 0x8fa0ae）、地面 0xd4dee5、背景/雾 0xe6edf4、点球 0xff3d00、辅助蓝 0x1565c0、切割紫 0x8e44ad、接触红 0xc62828、OD 青 0x00838f。
+- 边线 EdgesGeometry(geo,8) 深色描边是"立体感"的关键；墙六面同色靠 Lambert 底色校准，**禁止**用 MeshBasicMaterial（无阴影无质感，用户否决）。
 
-## 四、演示动画状态机（轮椅/主体）
-```
-idle --▶开始--> run --(安全)--> done --1s--> 自动回起点
-                --(不安全,到达翻车点)--> flip --0.95s--> flipped(保持倒扣)
-run 中点击 => 暂停；flipped/done 后点击 => 重置重跑
-```
-- 翻车：`rotation.x -= ease(f)*2.15`（绕组原点后仰 ~120°）+ 前段小颠簸 `y += sin(f/0.35*π)*15`；结束调用 finishWC(false) 保持倒扣。
-- 路径 poseAt：折线/圆弧混合采样（步长 6cm）+ 累计弧长 + 二分定位 + 窗口切线；俯仰 `rotation.x = -atan2(ty, hypot(tx,tz))`，偏航 `rotation.y = atan2(tx,tz)`，Euler 顺序 'YXZ'。
-- 圆弧掉头段圆心要向出口方向偏移，避免**后轮扫出平台边缘/扫进障碍物**。
+## 四、道具与演示动画（锯切/叠放/废料）
+- **锯**：mkSaw（锯片+锯齿+手柄组，scale 1.6，高对比三色）；沿切割线推进+往复 stroke，红色锯缝 kerf 随推进变长（叠放时 ky/kh 加高贯穿两层并上下各露 1cm）。
+- **换装三段显隐**：hideAtStart（切后板/废料先藏）→ swap（毛板隐、切后板+废料现，**板体+Edge 用 sawVis 统一切**）→ 废料飞往展示位（**不淡出**，摆旁边可见）。
+- **叠放切割**（两板转角重叠的物理合理切法）：甲板抬升（axis[0,1,0]）→ 乙板滑入其下 → 一刀锯穿两层 → 甲板落回 + 两块废料各自层内起飞、落到旁边展示位。
+- **跨轴路径用 v0/v1 矢量相位**（链式 v0[后]=v1[前]）；同轴相位才用 axis+d0/d1（同 mesh 多相位靠 d0 衔接）。
+- 相机视角规则：锯切步骤相机**垂直于切割面**看锯面（沿切割线看=一条棱）；**固定视角守则**见 SKILL.md 红线 19——同场景内相机零运动。
 
-## 五、标注参考平面与防重叠
-- 所有标注点放在参考平面上（如 z=125）；正视图（平面分析）里它们落在同一条水平线上，靠手工 off 表错开。
-- 3D 标签用 HTML div 投影（`pos.project(camera)`），白晕四向 text-shadow；每帧更新 + 视锥背面剔除。
+## 五、标注平面与防重叠
+- 统一标注高度（REFY/BALL_Y/LET_Y，见上）；点字母=立体球+字母，**场景内累计显示**（PTS w:[first,last] 窗口），字母复用冲突用窗口换名衔接（同名不同点、同点不同名都靠窗口错开）。
+- 3D 标签 HTML div 投影（`pos.project(camera)`），每帧更新+视锥背面剔除；CSS 镜像下文字双翻正读。
+- 尺寸文本 off 向量按当前固定视角目检调优，交付前逐点探针 in-frame。
 
 ## 六、相机与交互
-- 自定义球坐标控制：target/theta/phi/radius + goal 阻尼插值；左键旋转、右键/ctrl 平移、滚轮缩放（系数 0.0026、范围 120~2600）、双指 pinch。
-- 每步一个相机预设（target+position），goto 时 goal 插值过渡；另设 side/top/front 视角按钮。
-- top 视角相机必须位于 target **正南方**（z 分量大于 target.z），否则俯视会旋转。
+- 球坐标控制：target/theta/phi/radius + goal 阻尼插值；左键旋转（dx 取反适配镜像）、右键/ctrl 平移、滚轮缩放、双指 pinch。
+- **固定视角**：FIXCAM（各场景包围盒中心）+ FIXOFF（正南上方近俯视）启动后处理覆盖全部 STEPS cam——同场景切步零运动、跨场景仅平移中心；**严禁每步独立机位来回跳**。
+- top/side/front 预设=手动探索；"默认"回固定机位；重播 goto(cur,true) 不动相机。
+- top 视角相机必须位于 target 正南方（z 分量大于 target.z），否则俯视会旋转；纯俯视无法镜像画面（handedness 固定）。
 
-## 七、光照与配色
-- Hemisphere 0.85 + Directional(阴影 2048, PCFSoft, bias -0.0004)。
-- 地面浅灰蓝 #d4dee5、网格双色；建筑米白、构件主色：原坡道橙 #e0763e、新坡道绿 #76b47f、平台蓝 #7fb2e3——颜色要与新/旧/平台三种语义绑定且加深到可辨。
-- 边线 EdgesGeometry 深色描边是"立体感"的关键。
+## 七、呈现层镜像（方位对齐原题图）
+- 3D：canvas/labelLayer scaleX(-1) + .lbl 双翻；2D：SVG 镜像组 + svTxt 逐字反翻（MIR2D 开关）；指针 dx 取反。
+- 效果：北朝上、东在左，与原题图一致；世界坐标、绕向、灯光、标注避让零改动。
+- 纯俯视相机无法镜像画面（handedness 固定）——方位需求一律走呈现层翻转。
