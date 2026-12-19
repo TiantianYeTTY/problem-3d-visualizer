@@ -1,0 +1,134 @@
+<header>
+  <div class="hd-in">
+    <div class="hd-r1">
+      <h1>Oli教室专用 · 地板转角切割拼接 · 3D空间可视化讲解</h1>
+      <span class="sub">甲乙地板 2:1 宽度比 · 90°/60° 转角切割线 · 小华方案验证</span>
+      <span class="src">2025秋·黄浦区期末 · 一模复习第13题</span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="3d">🧊 3D空间</button>
+      <button class="tab" data-tab="2d">📐 平面分析</button>
+      <button class="tab" data-tab="info">📄 题目与原图</button>
+    </div>
+    <div class="stepbar" id="stepbar">
+      <button class="sbtn" id="prevBtn" title="上一步">‹</button>
+      <div class="dots" id="dots"></div>
+      <button class="sbtn" id="nextBtn" title="下一步">›</button>
+      <span class="step-title" id="stepTitle"></span>
+      <button class="autobtn replay" id="replayBtn" title="重播当前步骤动画">↻ 重播</button>
+      <button class="autobtn" id="autoBtn">▶ 自动讲解</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ 3D ============ -->
+<section class="view on" id="view-3d">
+  <div class="stage-row">
+    <div id="stage3d">
+      <div id="webglfail">当前浏览器不支持 WebGL，无法显示 3D 场景。<br>请换用 Safari / Chrome / Edge 等现代浏览器打开。</div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:#d9a05b"></span><b>甲板</b>（宽 2a＝90cm，宽板）</div>
+        <div class="li"><span class="sw" style="background:#8fb573"></span><b>乙板</b>（宽 a＝45cm，窄板）</div>
+        <div class="li"><span class="sw" style="background:#b48ead"></span><b>切割线</b>（虚线，沿它锯开）</div>
+        <div class="li" style="color:#78909c">鼠标左键旋转 · 滚轮缩放 · 右键平移</div>
+      </div>
+      <div class="ctl">
+        <div class="ctlgrp"><span class="cg-t">视角</span>
+          <button class="cbtn on" data-view="default">默认</button>
+          <button class="cbtn" data-view="side">侧面</button>
+          <button class="cbtn" data-view="top">俯视</button>
+          <button class="cbtn" data-view="front">正面</button>
+        </div>
+        <div class="ctlgrp"><span class="cg-t">显示</span>
+          <button class="cbtn on" id="lblBtn">标注</button>
+        </div>
+      </div>
+      <div id="labelLayer"></div>
+    </div>
+    <aside id="dataSide">
+      <div class="ds-h">数据标注
+        <span class="ds-btns"><button id="dsAll" type="button">全选</button></span>
+      </div>
+      <div id="dsList"></div>
+    </aside>
+  </div>
+  <div id="narr3d"><div class="nt" id="narrT"></div><div class="nx" id="narrX"></div></div>
+</section>
+
+<!-- ============ 2D ============ -->
+<section class="view" id="view-2d">
+  <div class="card" id="c-elev">
+    <h2><span class="badge-num">1</span> 平面分析 · 做题示意图 <span class="tag info" id="elevTag">与 3D 一一对应</span></h2>
+    <div class="svgbox" id="boxA"></div>
+    <div class="svgbox" id="boxB" style="display:none"></div>
+  </div>
+
+  <div class="card" id="c-minis">
+    <h2><span class="badge-num">2</span> 三问答案速查 <span class="tag info">tan∠A′ON′ = tan∠BOQ = √3/5 溯源</span></h2>
+    <div class="desc">三问共用同一套"贴墙推板 → 接触定线 → 解直角三角形"的思路。表中每个数都能在示意图里重算出来。</div>
+    <table class="chk">
+      <tr><th>问题</th><th>关键直角三角形</th><th>计算</th><th>结论</th></tr>
+      <tr><td>(1) 场景1：tan∠A′ON′</td><td>延长GA′交ON于D′：A′D′＝a，O′D′＝2a</td><td>a ÷ 2a</td><td class="ok">tan∠A′ON′ ＝ 1/2</td></tr>
+      <tr><td>(2) 场景2：tan∠BOQ</td><td>Rt△OCE 与 Rt△BDE（含30°、60°角）</td><td>OD＝OE＋DE＝4√3a/3＋√3a/3＝5√3a/3；BD＝a</td><td class="ok">tan∠BOQ ＝ √3/5</td></tr>
+      <tr><td>(3) 小华方案：tan∠THK</td><td>Rt△TKH（∠HKR＝90°）</td><td>HK＝OH−OK＝2√3a−√3a/3＝5√3a/3；TK＝a</td><td class="ok">tan∠THK ＝ √3/5 ＝ tan∠BOQ ✓</td></tr>
+    </table>
+  </div>
+
+  <div class="card" id="c-why">
+    <h2><span class="badge-num">3</span> 为什么接触"一个点"也要连线到O？ <span class="tag info">小华方案的本质</span></h2>
+    <div class="desc">场景1里两块板的接触面是<b>一条线段</b>，端点 A′ 直接落在甲板上，画 O′A′ 就是切割线。场景2里转角是 60°，甲板贴 OP 推到头时只有角点 D 碰到 OQ，乙板贴 OQ 推进来时只有<b>一个角点 B</b> 顶到甲板的远端长边——接触退化为一个点，板上留不下线段。所以工人改用"三步推板"：先用甲板、乙板在墙边"量"出 OQ 上的两个距离点 D、H，再拿一块新乙板靠 OQ 推到 T 落在 OP 上，连线 TH 就是切割线——它和 OQ 的夹角正切恰好等于 √3/5，与场景2要求的切割线角度完全一致（可证 TH ∥ OB，翻面后沿墙铺入即与甲板严丝合缝）。</div>
+  </div>
+</section>
+
+<!-- ============ info ============ -->
+<section class="view" id="view-info">
+  <div class="card">
+    <h2><span class="badge-num">1</span> 题目原文（2025秋·黄浦区期末）</h2>
+    <div class="probtext">
+      <p>在铺设地板时，为了使地面转角处的拼接式样显得美观，工人通常会采用先对地板进行切割后再拼接的方法．现有甲乙两种规格的木质地板，其宽度之比为 2：1（如图1-1），工人准备用这两种地板的组合来铺设室内某区域的地板（假设每块地板均无正反面之分）．</p>
+      <p><b>场景1</b>：如图1-2，当遇到转角为直角的地面时（∠MON＝90°），可分别对甲乙两种地板按图中方法沿 OA 切割后拼接铺入该转角处；</p>
+      <p><b>场景2</b>：如图1-3，当遇到转角为 60 度的地面时（∠POQ＝60°），可分别对甲乙两种地板采用类似方法沿 OB 切割后拼接铺入该转角处．</p>
+      <p>在场景1中，小明观察到工人采用了以下确定地板切割线的方法：先将甲种地板推至转角并紧贴∠MON的两边，再将乙种地板的长边紧贴∠MON的一边 ON 推至紧靠甲种地板（如图2-1），此时两种地板的接触面即为一条线段，该线段不在边 ON 上的端点即可标记为 A，此时 OA 即为甲种地板的切割线；用类似方法（如图2-2），也可在乙种地板上确定切割线 OA．</p>
+      <div class="reqs">
+        <b>问题：</b>
+        <li>（1）在场景1中，写出乙种地板切割后产生的锐角的正切值，即 tan∠AON＝＿＿；</li>
+        <li>（2）在场景2中（图1-3），求乙种地板切割后产生的锐角∠BOQ 的正切值；</li>
+        <li>（3）工人没有任何刻度尺、量角器、圆规，小华给出一种确定乙种地板切割线的三步推板方案（见下表）。问：此方案所作的乙种地板的切割线是否符合场景2的要求？请说明理由．</li>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="badge-num">2</span> 小华方案（三步推板）</h2>
+    <div class="probtext">
+      <p><b>步骤1</b>：将甲种地板的长边 CF 紧贴墙边 OP 推至其短边 CD 的一个顶点 D 落在 OQ 上为止；</p>
+      <p><b>步骤2</b>：将乙种地板的长边 GJ 紧贴由第一步所固定的甲种地板的长边 DE 推至其短边 GH 的一个顶点 H 落在 OQ 上为止，标记此时该顶点 H 的位置；</p>
+      <p><b>步骤3</b>：将前两步中的地板都取走，重新拿一块乙种地板，将长边 KR 紧贴墙边 OQ 推至其短边 TK 的一个顶点 T 落在 OP 上为止，此时顶点 T 与前一步标记的点 H 的连线即为切割线．</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="badge-num">3</span> 官方解答要点</h2>
+    <div class="probtext">
+      <p><b>(1)</b> 延长 GA 交 ON 于点 D，则∠ODA＝90°，OD＝2AD，故 tan∠AON＝AD/OD＝<b>1/2</b>．</p>
+      <p><b>(2)</b> 过 O 作 OC⊥BG 延长线于 C（OC＝2a），过 B 作 BD⊥OQ 于 D（BD＝a），BC、OD 交于 E．由∠POQ＝60° 得∠COE＝30°、∠CEO＝∠BED＝60°、∠EBD＝30°，于是 2CE＝OE、2DE＝BE．勾股定理解得 CE＝2√3a/3、DE＝√3a/3，故 OE＝4√3a/3，OD＝OE＋DE＝5√3a/3，tan∠BOQ＝BD/OD＝<b>√3/5</b>．</p>
+      <p><b>(3)</b> 符合．∠POQ＝60°，CD＝2a，GH＝TK＝a．Rt△OCD 中 OD＝2a÷sin60°＝4√3a/3；Rt△DHG 中∠GDH＝60°，DH＝a÷sin60°＝2√3a/3，故 OH＝OD＋DH＝2√3a；Rt△OTK 中 OK＝a÷tan60°＝√3a/3，故 HK＝OH−OK＝5√3a/3；Rt△TKH 中 tan∠THK＝TK/HK＝<b>√3/5＝tan∠BOQ</b>，切割线角度与场景2要求一致，方案成立．</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="badge-num">4</span> 原题扫描图（点击放大）</h2>
+    <div class="figrow">
+      <figure><img id="imF1" alt="图1-1~1-3"><figcaption>图1-1 甲乙地板宽度比2:1 · 图1-2 场景1(90°) · 图1-3 场景2(60°)</figcaption></figure>
+      <figure><img id="imF2" alt="图2-1/2-2"><figcaption>图2-1 / 图2-2 场景1中确定切割线 OA 的两次推板操作</figcaption></figure>
+      <figure><img id="imS1" alt="小华方案步骤1"><figcaption>小华方案·步骤1：甲板贴OP推至D落在OQ</figcaption></figure>
+      <figure><img id="imS2" alt="小华方案步骤2"><figcaption>小华方案·步骤2：乙板贴DE推至H落在OQ，标记H</figcaption></figure>
+      <figure><img id="imS3" alt="小华方案步骤3"><figcaption>小华方案·步骤3：新乙板贴OQ推至T落在OP，TH即切割线</figcaption></figure>
+      <figure><img id="imR2" alt="第(2)问解答图"><figcaption>第(2)问解答图：OC⊥BG、BD⊥OQ、BC与OD交于E</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="lb"><img id="lbImg" alt=""></div>
+<footer>Oli教室专用 · 教学可视化 · 依据《一模复习（第三部分 三角应用及证明详解）》第13题制作</footer>
